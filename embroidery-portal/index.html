@@ -534,7 +534,7 @@ select.st option{background:#fff;color:#1b2033;font-weight:400}
     <div class="msearch"><input id="msearch" placeholder="&#128269; Search all logos&hellip;" autocomplete="off"><button id="msclear" title="Clear">&times;</button></div>
     <button class="savepill warn" id="savePill" type="button">&#9729; Connect Excel</button>
     <div class="notif"><button class="notif-btn" id="notifBtn" type="button" title="Notifications">&#128276;<span class="notif-n" id="notifN" hidden></span></button><div class="notif-panel" id="notifPanel" hidden></div></div>
-    <span class="vbadge">EP v2.66</span>
+    <span class="vbadge">EP v2.67</span>
     <div class="header-user"><div class="avatar">NT</div>Noelle Thompson</div>
   </div>
 </div>
@@ -553,7 +553,7 @@ select.st option{background:#fff;color:#1b2033;font-weight:400}
 // EP v1.46: Noelle's own Embroidery Portal, for requests that don't all go through the NetSuite portal.
 // Layout = the approved logo layout draft v21. Data lives only in "Embroidery Portal.xlsx" in a OneDrive folder
 // Noelle picks (File System Access API); attached files go in a "Files" folder beside it. Nothing is sent to GitHub.
-const VERSION = 'EP v2.66';
+const VERSION = 'EP v2.67';
 const ME = 'Noelle';
 const XLSX_NAME = 'Embroidery Portal.xlsx', FILES_DIR = 'Files', DELETE_DIR = 'DELETE', SEED_NAME = 'portal-logos.json', SEWSENT_NAME = 'sew-sent.json', SUBMITTED_NAME = 'submitted-times.json', TODO_IMPORT_NAME = 'todo-import.json';
 const LS_DATA = 'embroideryPortal_data_v1', LS_UI = 'embroideryPortal_ui_v1', SS_TAB = 'embroideryPortal_tab';
@@ -2756,14 +2756,15 @@ function renderToday2(tab){
     (!td2Editing && view === 'todo' && !isToday && !n.locked ? '<div class="note" style="margin-bottom:8px">The list shows where logos are right now (this day wasn&rsquo;t locked).</div>' : '') +
     '<div class="lcard">' + (td2Editing ? td2EditHtml(secs, snap, data) : secs.map(s => '<div class="t2-sec"><div class="t2-h">' + esc(s) + ':</div><ol class="t2-ol">' +
       (data[s].length ? data[s].map(x => '<li' + (x.done || (view === 'todo' && x.pl && x.pl.done) ? ' class="t2-done"' : '') + '>' + (view === 'did' ? '<span class="t2-time">' + (x.at ? time12(x.at) : '') + '</span>' : '') + (x.l ? '<a href="#" data-t2="open" data-id="' + esc(x.l.id) + '">' + esc(x.text) + '</a>' : x.pl ? '<a href="#" data-t2="plopen" data-id="' + esc(x.pl.id) + '" title="Open it in the Planner">' + esc(x.text) + '</a>' : esc(x.text)) + (x.done || (view === 'todo' && x.pl && x.pl.done) ? ' <span class="t2-check">&#10003;</span>' : '') +
-        (x.subs && x.subs.length && !x.mine ? '<ol type="a" class="t2-sub">' + x.subs.map(sb => '<li>' + esc(typeof sb === 'string' ? sb : sb.t) + '</li>').join('') + '</ol>' : '') +
+        (x.subs && x.subs.length ? '<ol type="a" class="t2-sub">' + x.subs.map(sb => '<li>' + esc(typeof sb === 'string' ? sb : sb.t) + '</li>').join('') + '</ol>' : '') +
         (x.mine ? ' <button class="emb-btn-del" style="padding:0 6px;font-size:11px" data-t2="rm" data-i="' + x.idx + '">Remove</button>' : '') + '</li>').join('') : '<li class="muted">&nbsp;</li>') + '</ol>' +
-      (s === 'Other' ? '<div class="snz"><input id="t2Add" class="emb-in" placeholder="' + (view === 'did' ? 'Add something you did&hellip;' : 'Add a task for this day (it goes in your Planner)&hellip;') + '" style="flex:1"><button class="btn light small" data-t2="add">Add</button></div>' : '') + '</div>').join('')) + '</div>' +
+      (s === 'Other' ? '<div class="snz" style="align-items:flex-start"><textarea id="t2Add" class="emb-in" rows="1" placeholder="' + (view === 'did' ? 'Add something you did&hellip; (paste a list: first line, then one item per line)' : 'Add a task for this day (it goes in your Planner)&hellip;') + '" style="flex:1;resize:vertical;min-height:34px;font:inherit"></textarea><button class="btn light small" data-t2="add">Add</button></div>' : '') + '</div>').join('')) + '</div>' +
     (!td2Editing && view === 'did' && edited ? '<div style="margin-top:48px;padding-top:12px;border-top:1px solid #e3e6ea;text-align:right"><button class="btn light small" data-t2="reset" title="Clears your edits to this day&rsquo;s What I did list">Reset to live list</button></div>' : '');   // EP v2.57: moved down here so it isn't clicked by accident
   document.getElementById('page').innerHTML = h;
   const di = document.getElementById('t2Day'); di.onchange = () => { td2Day = di.value || todayIso(); td2Editing = false; render(); };
   plKeys();
-  const ai = document.getElementById('t2Add'); if (ai) ai.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); document.querySelector('[data-t2="add"]').click(); } };
+  const ai = document.getElementById('t2Add'); if (ai){ ai.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); document.querySelector('[data-t2="add"]').click(); } };   // Shift+Enter = new line
+    const grow = () => { ai.style.height = 'auto'; ai.style.height = Math.min(ai.scrollHeight + 2, 300) + 'px'; }; ai.oninput = grow; }   // EP v2.67: grows when you paste a list
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-t2e]'); if (!b || state.tab !== 'today' || ['INPUT', 'SELECT'].includes(b.tagName)) return; e.preventDefault();
   const day = td2Day || todayIso(), snap = td2Snap(day, td2View, true), s = b.dataset.s, arr = snap[s] = snap[s] || [], i = +b.dataset.i, k = b.dataset.t2e;
@@ -2794,9 +2795,9 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
   if (k === 'open'){ const l = byId(b.dataset.id); if (l) openLogo(l); return; }
   if (k === 'plopen'){ const t = plGet(b.dataset.id); if (!t) return; td2View = 'planner'; plOpen = t.id; plV.q = ''; plV.pri = ''; if (!plList().includes(t)) plV.show = 'all';   // EP v2.39
     delete state.collapsed['planner|' + plV.group + '|' + plGroupOf(t)]; render(); const r = document.querySelector('.pl-row[data-id="' + t.id + '"]'); if (r) r.scrollIntoView({block:'center'}); return; }
-  if (k === 'add'){ const ai = document.getElementById('t2Add'), v = ai ? ai.value.trim() : ''; if (!v) return;
-    if (td2View === 'did'){ const at = nowStamp(); td2Notes(day).did.push({text:v, subs:[], at}); const nd = td2Notes(day).didEdit; if (nd) (nd.secs['Other'] = nd.secs['Other'] || []).push({id:'', text:v, at}); }
-    else { const nt = {id:plId(), text:v, subs:[], date:day, done:false, doneAt:'', created:nowStamp()}; PL().push(nt); plLog(nt, 'Added (from the To Do list)'); }
+  if (k === 'add'){ const ai = document.getElementById('t2Add'), raw = ai ? ai.value : '', lines = raw.split(/\r?\n/).map(s => s.replace(/^\s*(?:[-*\u2022]|\d+[.)]|[a-z][.)])\s+/i, '').trim()).filter(Boolean), v = lines[0] || ''; if (!v) return;
+    if (td2View === 'did'){ const at = nowStamp(), subs = lines.slice(1); td2Notes(day).did.push({text:v, subs, at}); const nd = td2Notes(day).didEdit; if (nd) (nd.secs['Other'] = nd.secs['Other'] || []).push({id:'', text:v, at, subs}); }   // EP v2.67: pasted list
+    else { const nt = {id:plId(), text:v, subs:lines.slice(1).map(s => ({t:s, done:false})), date:day, done:false, doneAt:'', created:nowStamp()}; PL().push(nt); plLog(nt, 'Added (from the To Do list)'); }   // EP v2.67: extra lines = sub-tasks
     touch(); render(); const n = document.getElementById('t2Add'); if (n) n.focus(); return; }
   if (k === 'rm'){ const arr = td2Notes(day).did, i = +b.dataset.i; if (i >= 0) arr.splice(i, 1); touch(); render(); return; }
   if (k === 'copy'){ const txt = td2View === 'did' ? td2Text(DID2_SECS, td2Did(day)) : td2Text(TD2_SECS, td2Todo(day));
