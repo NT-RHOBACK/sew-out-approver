@@ -534,7 +534,7 @@ select.st option{background:#fff;color:#1b2033;font-weight:400}
     <div class="msearch"><input id="msearch" placeholder="&#128269; Search all logos&hellip;" autocomplete="off"><button id="msclear" title="Clear">&times;</button></div>
     <button class="savepill warn" id="savePill" type="button">&#9729; Connect Excel</button>
     <div class="notif"><button class="notif-btn" id="notifBtn" type="button" title="Notifications">&#128276;<span class="notif-n" id="notifN" hidden></span></button><div class="notif-panel" id="notifPanel" hidden></div></div>
-    <span class="vbadge">EP v2.67</span>
+    <span class="vbadge">EP v2.68</span>
     <div class="header-user"><div class="avatar">NT</div>Noelle Thompson</div>
   </div>
 </div>
@@ -553,7 +553,7 @@ select.st option{background:#fff;color:#1b2033;font-weight:400}
 // EP v1.46: Noelle's own Embroidery Portal, for requests that don't all go through the NetSuite portal.
 // Layout = the approved logo layout draft v21. Data lives only in "Embroidery Portal.xlsx" in a OneDrive folder
 // Noelle picks (File System Access API); attached files go in a "Files" folder beside it. Nothing is sent to GitHub.
-const VERSION = 'EP v2.67';
+const VERSION = 'EP v2.68';
 const ME = 'Noelle';
 const XLSX_NAME = 'Embroidery Portal.xlsx', FILES_DIR = 'Files', DELETE_DIR = 'DELETE', SEED_NAME = 'portal-logos.json', SEWSENT_NAME = 'sew-sent.json', SUBMITTED_NAME = 'submitted-times.json', TODO_IMPORT_NAME = 'todo-import.json';
 const LS_DATA = 'embroideryPortal_data_v1', LS_UI = 'embroideryPortal_ui_v1', SS_TAB = 'embroideryPortal_tab';
@@ -2577,6 +2577,16 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
 const TD2_SECS = ['Request digitization', 'Request sew out', 'Review Barrett Sew Out', 'Add to ES/FTP', 'Other', 'Check on digitization', 'Check on Sew out requests'];
 const DID2_SECS = ['Submitted for digitization', 'Sent for approval', 'Requested Sew Out', 'Added to ES/FTP', 'Other', 'Followed up on', 'Completed'];   // EP v2.48: Noelle's order and names
 let td2Day = '', td2View = 'todo';
+// EP v2.68: one line holding a list -> heading + one item per line. File names (2+ of them), or items split by tabs / semicolons.
+const T2_FILE = /\S(?:[^\t;]*?)\.(?:png|jpe?g|gif|dst|emb|pdf|ai|eps|svg|dxf|pes|exp|tif|tiff|psd|xlsx?|docx?)["']?(?=\s|[,;]|$)/gi;
+function t2SplitOne(s){
+  const ci = s.indexOf(':'), head = ci > 0 && ci < s.length - 1 ? s.slice(0, ci + 1).trim() : '', rest = head ? s.slice(ci + 1).trim() : s;
+  const files = rest.match(T2_FILE) || [];
+  if (files.length >= 2 && files.join('').replace(/\s/g, '').length >= rest.replace(/[\s,;]/g, '').length * 0.9)
+    return [head || 'Files:'].concat(files.map(f => f.trim().replace(/^[,;"']+|["']+$/g, '')));
+  const parts = rest.split(/\t|;/).map(x => x.trim()).filter(Boolean);
+  if (parts.length >= 2) return [head || parts.shift()].concat(parts);
+  return [s]; }
 const t2It = x => typeof x === 'string' ? {text:x, subs:[]} : {text:x.text, subs:x.subs || [], at:x.at || ''};
 const td2Notes = day => { DB.todayNotes = DB.todayNotes || {}; return DB.todayNotes[day] = DB.todayNotes[day] || {todo:[], did:[]}; };
 const td2Sort = (a, b) => (a.inHand || '9999').localeCompare(b.inHand || '9999') || (a.submitted || '').localeCompare(b.submitted || '');
@@ -2795,7 +2805,7 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
   if (k === 'open'){ const l = byId(b.dataset.id); if (l) openLogo(l); return; }
   if (k === 'plopen'){ const t = plGet(b.dataset.id); if (!t) return; td2View = 'planner'; plOpen = t.id; plV.q = ''; plV.pri = ''; if (!plList().includes(t)) plV.show = 'all';   // EP v2.39
     delete state.collapsed['planner|' + plV.group + '|' + plGroupOf(t)]; render(); const r = document.querySelector('.pl-row[data-id="' + t.id + '"]'); if (r) r.scrollIntoView({block:'center'}); return; }
-  if (k === 'add'){ const ai = document.getElementById('t2Add'), raw = ai ? ai.value : '', lines = raw.split(/\r?\n/).map(s => s.replace(/^\s*(?:[-*\u2022]|\d+[.)]|[a-z][.)])\s+/i, '').trim()).filter(Boolean), v = lines[0] || ''; if (!v) return;
+  if (k === 'add'){ const ai = document.getElementById('t2Add'), raw = ai ? ai.value : ''; let lines = raw.split(/\r?\n/).map(s => s.replace(/^\s*(?:[-*\u2022]|\d+[.)]|[a-z][.)])\s+/i, '').trim()).filter(Boolean); if (lines.length === 1) lines = t2SplitOne(lines[0]); const v = lines[0] || ''; if (!v) return;
     if (td2View === 'did'){ const at = nowStamp(), subs = lines.slice(1); td2Notes(day).did.push({text:v, subs, at}); const nd = td2Notes(day).didEdit; if (nd) (nd.secs['Other'] = nd.secs['Other'] || []).push({id:'', text:v, at, subs}); }   // EP v2.67: pasted list
     else { const nt = {id:plId(), text:v, subs:lines.slice(1).map(s => ({t:s, done:false})), date:day, done:false, doneAt:'', created:nowStamp()}; PL().push(nt); plLog(nt, 'Added (from the To Do list)'); }   // EP v2.67: extra lines = sub-tasks
     touch(); render(); const n = document.getElementById('t2Add'); if (n) n.focus(); return; }
