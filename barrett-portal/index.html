@@ -56,7 +56,9 @@ h1{font-size:22px;font-weight:700;color:var(--navy);margin-bottom:4px}
 .tbl td .dtp,.tbl td .pill,.tbl td .reqno,.tbl td .hl{white-space:nowrap}.tbl td .reqno.pd{white-space:normal}.nw{white-space:nowrap}
 .tbl tr.row{cursor:pointer}.tbl tr.row:hover td{background:#f6f8fb}.tbl tr.row.open td{background:#eef1f8}
 .tbl .empty td{color:var(--grey);text-align:center;padding:18px}
-.logo-n{font-weight:600}.urg-tag{display:inline-block;font-size:10px;font-weight:700;border-radius:3px;padding:1px 5px;margin-left:4px;color:#1b2033;white-space:nowrap;letter-spacing:.3px}.rush{color:var(--red);font-weight:800;margin-right:4px}.frow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 0}.frow .dl1{margin-left:auto;padding:3px 10px;font-size:12px}
+.logo-n{font-weight:600}.urg-tag{display:inline-block;font-size:10px;font-weight:700;border-radius:3px;padding:1px 5px;margin-left:4px;color:#1b2033;white-space:nowrap;letter-spacing:.3px}.rush{color:var(--red);font-weight:800;margin-right:4px}.selc{width:3%;text-align:center}.selc input{width:16px;height:16px;cursor:pointer}
+.selbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#eef1f8;border:1px solid #cfd5df;border-radius:8px;padding:8px 12px;margin:0 0 12px;font-size:13px}.selbar span{color:var(--grey);font-size:12px}
+.frow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 0}.frow .dl1{margin-left:auto;padding:3px 10px;font-size:12px}
 .rush-tag{display:inline-block;font-size:10px;font-weight:700;border-radius:3px;padding:1px 6px;margin-left:4px;background:#f8d7d7;color:#a61b1b;white-space:nowrap;letter-spacing:.3px}
 .subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.stab{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 16px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;color:var(--navy);text-align:left}
 .stab .c{display:inline-block;background:#eef1f6;color:var(--navy);border-radius:10px;padding:0 8px;font-size:12px;margin-left:4px}.stab small{display:block;font-weight:400;font-size:11px;color:var(--grey);margin-top:2px}.stab.quiet{color:var(--grey)}
@@ -124,7 +126,7 @@ textarea{width:100%;min-height:60px;border:1px solid #d6dbe4;border-radius:6px;p
   <div class="fb-foot"><button class="btn small" id="fbCopy">Copy all feedback</button><div class="note">When you're done, click <b>Copy all feedback</b> and paste it into an email to Noelle.</div></div>
 </div>
 <script>
-const VERSION = 'BP v1.12 demo';   // Barrett portal demo (sample data only, nothing is saved or sent)
+const VERSION = 'BP v1.13 demo';   // Barrett portal demo (sample data only, nothing is saved or sent)
 document.getElementById('ver').textContent = VERSION;
 const pad = n => String(n).padStart(2, '0');
 const isoOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -200,24 +202,25 @@ const SORT_KEYS = {logo:['Logo', r => r.logo.toLowerCase()], account:['Account',
   urgency:['Urgency', r => r.urgency.startsWith('URGENT') ? 0 : r.urgency.startsWith('Important') ? 1 : 2], fabric:['Fabric', r => r.fabric], subs:['Thread Substitutions', r => /^No/.test(r.subs) ? 0 : /^Yes/.test(r.subs) ? 1 : 2], received:['Request Received', r => r.sent.getTime()], status:['Status', r => ['need', 'up', 'ap'].indexOf(r.stage)]};
 const COLS = ['logo', 'account', 'submitted', 'inhand', 'fabric', 'subs', 'received', 'status'];   // BP v1.04: click a column heading to sort by it (click again to flip)
 const dtWrap = d => { const s = fmtDT(d), i = s.indexOf(' '); return i < 0 ? s : '<span class="nw">' + s.slice(0, i) + '</span> <span class="nw">' + s.slice(i + 1) + '</span>'; };   // date and time can go on two lines
-const COLW = {logo:21, account:13, submitted:8, inhand:9, fabric:13, subs:9, received:13, status:14};
-const thHtml = () => '<colgroup>' + COLS.map(k => '<col style="width:' + COLW[k] + '%">').join('') + '</colgroup><tr>' + COLS.map(k => { const s = sorts[0] && sorts[0].k === k && sorts.length === 1 ? sorts[0] : null; return '<th data-th="' + k + '"' + (s ? ' class="sorted"' : '') + '>' + SORT_KEYS[k][0] + ' <span class="arr">' + (s ? (s.d === 'asc' ? '&#9650;' : '&#9660;') : '&#8693;') + '</span></th>'; }).join('') + '</tr>';
+const COLW = {logo:19, account:12, submitted:8, inhand:9, fabric:13, subs:9, received:13, status:14};   // + 3% for the select box
+const sel = new Set();   // BP v1.13: selected request ids
+const thHtml = () => '<colgroup><col style="width:3%">' + COLS.map(k => '<col style="width:' + COLW[k] + '%">').join('') + '</colgroup><tr><th class="selc"><input type="checkbox" data-selall title="Select all in this section"></th>' + COLS.map(k => { const s = sorts[0] && sorts[0].k === k && sorts.length === 1 ? sorts[0] : null; return '<th data-th="' + k + '"' + (s ? ' class="sorted"' : '') + '>' + SORT_KEYS[k][0] + ' <span class="arr">' + (s ? (s.d === 'asc' ? '&#9650;' : '&#9660;') : '&#8693;') + '</span></th>'; }).join('') + '</tr>';
 const DEF_SORTS = () => [{k:'received', d:'asc'}];
 let sorts = DEF_SORTS();
 const GROUPS = {status:'Status', account:'Account', rep:'Sales Rep', type:'Type', none:'None'};
 const TABS = [['ifs', 'Unshipped IFs'], ['req', 'Embroidery Requests'], ['err', 'Errors'], ['cost', 'Cost Analysis']];
-function toast(t){ const el = document.getElementById('toast'); el.innerHTML = t; el.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = 'none', 2600); }
+function toast(t){ const el = document.getElementById('toast'); el.innerHTML = t; el.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = 'none', Math.max(2600, t.length * 35)); }
 function order(a, b){ if (isRush(b) !== isRush(a)) return isRush(b) - isRush(a);   // RUSH always first
   for (const s of sorts){ const f = SORT_KEYS[s.k][1], x = f(a), y = f(b); if (x < y) return s.d === 'asc' ? -1 : 1; if (x > y) return s.d === 'asc' ? 1 : -1; } return 0; }
 function rowHtml(r){
   const lv = lateLvl(r), sc = startCls(r.start), newReply = r.msgs.some(m => m.reply && !m.done);
-  return '<tr class="row' + (openId === r.id ? ' open' : '') + '" data-id="' + r.id + '"><td class="wrap"><span class="chv">' + (openId === r.id ? '&#9662;' : '&#9656;') + '</span> <span class="logo-n">' + esc(r.logo) + '</span>' + (isRush(r) ? ' <span class="rush-tag" title="' + (r.urgency.startsWith('URGENT') ? 'Marked URGENT' : 'In Hand Date is 30 days away or less') + '">Rush</span>' : '') + ' <span class="reqno">v' + r.ver + '</span>' + (newReply ? '<span class="new-reply">NEW REPLY</span>' : '') + '<div class="reqno">#' + r.id + '</div></td>' +
+  return '<tr class="row' + (openId === r.id ? ' open' : '') + '" data-id="' + r.id + '"><td class="selc"><input type="checkbox" data-sel="' + r.id + '"' + (sel.has(r.id) ? ' checked' : '') + '></td><td class="wrap"><span class="chv">' + (openId === r.id ? '&#9662;' : '&#9656;') + '</span> <span class="logo-n">' + esc(r.logo) + '</span>' + (isRush(r) ? ' <span class="rush-tag" title="' + (r.urgency.startsWith('URGENT') ? 'Marked URGENT' : 'In Hand Date is 30 days away or less') + '">Rush</span>' : '') + ' <span class="reqno">v' + r.ver + '</span>' + (newReply ? '<span class="new-reply">NEW REPLY</span>' : '') + '<div class="reqno">#' + r.id + '</div></td>' +
     '<td class="wrap">' + esc(r.acct) + '</td><td><span class="dtp plain">' + fmtD(r.sub) + '</span></td><td>' + (r.start ? '<span class="dtp ' + sc + '">' + fmtD(r.start) + '</span>' : '<span class="dtp nodate">No date</span>') + '</td>' +
     '<td><span class="fab" title="' + esc(r.fabric) + '"' + (FAB_HL[r.fabric] ? ' style="background:' + FAB_HL[r.fabric] + ';border-color:transparent"' : '') + '><i style="' + swatch(r.fabric) + '"></i>' + esc(fabShort(r.fabric)) + '</span></td>' +
     '<td>' + (/^No/.test(r.subs) ? '<span class="yn no" title="' + esc(r.subs) + '">No</span>' : /^Yes/.test(r.subs) ? '<span class="yn yes" title="' + esc(r.subs) + '">Yes</span>' : '<span class="dtp plain">&ndash;</span>') + '</td>' +
     '<td class="dt">' + dtWrap(r.sent) + (lv ? ' <span class="dtp ' + lv + '">Late</span>' : '') + '</td>' +
     '<td>' + stSelect(r) + (r.photo && r.stage !== 'need' ? '<div class="reqno pd">Photo ' + dtWrap(r.photo) + '</div>' : '') + '</td></tr>' +   // BP v1.02: no Sew-out photo column; Status shows it
-    (openId === r.id ? '<tr class="card"><td colspan="8">' + cardHtml(r) + '</td></tr>' : ''); }
+    (openId === r.id ? '<tr class="card"><td colspan="9">' + cardHtml(r) + '</td></tr>' : ''); }
 function cardHtml(r){
   const a = '<div class="sewon"><i style="' + swatch(r.fabric) + '"></i><div>Sew on<br><b>' + esc(/^Any/.test(r.fabric) ? 'ANY COLOR' : r.fabric.toUpperCase()) + '</b>' + (/^Any/.test(r.fabric) ? '<div style="font-size:12px;opacity:.85">' + esc(r.fabric) + '</div>' : '') + '</div></div><div class="kv"><div class="k">Urgency</div><div>' + hl(r.urgency, URG_HL[r.urgency]) + '</div>' +
     '<div class="k">Fabric color</div><div>' + hl(r.fabric, FAB_HL[r.fabric]) + '</div><div class="k">Thread color substitutions allowed?</div><div>' + subsHtml(r.subs) + '</div><div class="k">Order thread colors?</div><div><span style="font-weight:600;color:#1f8a3a">' + esc(r.order) + '</span></div>' +
@@ -260,10 +263,11 @@ function render(){
     '<select id="fGroup">' + Object.entries(GROUPS).map(([k, v]) => '<option value="' + k + '"' + (group === k ? ' selected' : '') + '>Group: ' + v + '</option>').join('') + '</select>' +
     '<span class="srt-w"><button class="btn light" data-srt="toggle">&#8645; Sorts (' + sorts.length + ')</button>' + sortPop + '</span>' +
     '<button class="btn light" id="reset">Reset filters</button><button class="btn light" id="collapse">' + (allShut ? 'Expand all' : 'Collapse all') + '</button></div>' +
+    (sel.size ? '<div class="selbar"><b>' + sel.size + ' selected</b><button class="btn small" data-bulkdl>&#11015; Download all files (' + sel.size + ' zip' + (sel.size > 1 ? 's' : '') + ')</button><button class="btn light small" data-selclear>Clear</button><span>One zip per request, named with the logo, account and request #.</span></div>' : '') +
     secs.map(([k, name, hint]) => { const rows = list.filter(r => group === 'none' || keyOf(r) === k).sort(order), sk = group + '|' + k;
       return '<div class="sec" id="sec-' + esc(k) + '"><div class="sec-head" data-sec="' + esc(sk) + '"><span class="chev">' + (shut[sk] ? '&#9656;' : '&#9662;') + '</span><span class="name">' + esc(name) + '</span><span class="cnt">' + rows.length + '</span>' + (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>' +
         (shut[sk] ? '' : '<div class="tblwrap"><table class="tbl">' + thHtml() +
-          (rows.length ? rows.map(rowHtml).join('') : '<tr class="empty"><td colspan="8">Nothing here.</td></tr>') + '</table></div>') + '</div>'; }).join('');
+          (rows.length ? rows.map(rowHtml).join('') : '<tr class="empty"><td colspan="9">Nothing here.</td></tr>') + '</table></div>') + '</div>'; }).join('');
   const qi = document.getElementById('q'); qi.oninput = () => { q = qi.value; const pos = qi.selectionStart; render(); const n2 = document.getElementById('q'); n2.focus(); n2.setSelectionRange(pos, pos); };
   const inf = document.getElementById('info'); if (inf) inf.ontoggle = () => { infoOpen = inf.open; };
   const wx = document.getElementById('welcomeX'); if (wx) wx.onclick = () => { welcomeShut = true; render(); };
@@ -278,7 +282,11 @@ function render(){
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tab]'); if (t){ tab = t.dataset.tab; render(); return; }
-  const sb = e.target.closest('[data-sub]'); if (sb){ fStatus = sb.dataset.sub; openId = null; render(); return; }   // BP v1.11 sub-tabs
+  const sb = e.target.closest('[data-sub]'); if (sb){ fStatus = sb.dataset.sub; openId = null; sel.clear(); render(); return; }
+  const cb = e.target.closest('[data-sel]'); if (cb){ cb.checked ? sel.add(cb.dataset.sel) : sel.delete(cb.dataset.sel); render(); return; }   // BP v1.13
+  const ca = e.target.closest('[data-selall]'); if (ca){ const ids = [...ca.closest('table').querySelectorAll('[data-sel]')].map(x => x.dataset.sel); ids.forEach(id => ca.checked ? sel.add(id) : sel.delete(id)); render(); return; }
+  if (e.target.closest('[data-selclear]')){ sel.clear(); render(); return; }
+  if (e.target.closest('[data-bulkdl]')){ const zips = [...sel].map(id => zipName(R.find(x => x.id === id))); toast('Demo: this would download ' + zips.length + ' zip file' + (zips.length > 1 ? 's' : '') + ':<br>' + zips.map(esc).join('<br>')); return; }   // BP v1.11 sub-tabs
   const s = e.target.closest('[data-sec]'); if (s){ shut[s.dataset.sec] = !shut[s.dataset.sec]; render(); return; }
   const th = e.target.closest('[data-th]'); if (th){ const k = th.dataset.th, cur = sorts.length === 1 && sorts[0].k === k ? sorts[0].d : ''; sorts = [{k, d:cur === 'asc' ? 'desc' : 'asc'}]; render(); return; }
   const sr = e.target.closest('[data-srt]'); if (sr){ const a = sr.dataset.srt; if (a === 'toggle') sortOpen = !sortOpen; else if (a === 'close') sortOpen = false; else if (a === 'add') sorts.push({k:'inhand', d:'asc'}); else if (a === 'rm') sorts.splice(+sr.dataset.i, 1); render(); return; }
