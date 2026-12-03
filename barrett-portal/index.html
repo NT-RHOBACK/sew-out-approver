@@ -58,6 +58,8 @@ h1{font-size:22px;font-weight:700;color:var(--navy);margin-bottom:4px}
 .tbl .empty td{color:var(--grey);text-align:center;padding:18px}
 .logo-n{font-weight:600}.urg-tag{display:inline-block;font-size:10px;font-weight:700;border-radius:3px;padding:1px 5px;margin-left:4px;color:#1b2033;white-space:nowrap;letter-spacing:.3px}.rush{color:var(--red);font-weight:800;margin-right:4px}.selc{width:3%;text-align:center}.selc input{width:16px;height:16px;cursor:pointer}
 .selbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#eef1f8;border:1px solid #cfd5df;border-radius:8px;padding:8px 12px;margin:0 0 12px;font-size:13px}.selbar span{color:var(--grey);font-size:12px}
+.notes-b{background:#fff8e1;border:1px solid #f1dc9a;border-left:4px solid #e0a800;border-radius:8px;padding:12px 14px;margin:0 0 14px}.notes-h{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#7a5800;margin-bottom:4px}
+.notes-t{font-size:17px;line-height:1.45;color:var(--text);font-weight:500;white-space:pre-wrap}.notes-b.none{background:#f7f8fb;border-color:var(--line);border-left-color:#cfd5df}.notes-b.none .notes-h{color:var(--grey)}.notes-b.none .notes-t{font-size:14px;color:var(--grey);font-weight:400}
 .frow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 0}.frow .dl1{margin-left:auto;padding:3px 10px;font-size:12px}
 .rush-tag{display:inline-block;font-size:10px;font-weight:700;border-radius:3px;padding:1px 6px;margin-left:4px;background:#f8d7d7;color:#a61b1b;white-space:nowrap;letter-spacing:.3px}
 .subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.stab{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 16px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;color:var(--navy);text-align:left}
@@ -126,7 +128,7 @@ textarea{width:100%;min-height:60px;border:1px solid #d6dbe4;border-radius:6px;p
   <div class="fb-foot"><button class="btn small" id="fbCopy">Copy all feedback</button><div class="note">When you're done, click <b>Copy all feedback</b> and paste it into an email to Noelle.</div></div>
 </div>
 <script>
-const VERSION = 'BP v1.14 demo';   // Barrett portal demo (sample data only, nothing is saved or sent)
+const VERSION = 'BP v1.15 demo';   // Barrett portal demo (sample data only, nothing is saved or sent)
 document.getElementById('ver').textContent = VERSION;
 const pad = n => String(n).padStart(2, '0');
 const isoOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -222,9 +224,9 @@ function rowHtml(r){
     '<td>' + stSelect(r) + (r.photo && r.stage !== 'need' ? '<div class="reqno pd">Photo ' + dtWrap(r.photo) + '</div>' : '') + '</td></tr>' +   // BP v1.02: no Sew-out photo column; Status shows it
     (openId === r.id ? '<tr class="card"><td colspan="9">' + cardHtml(r) + '</td></tr>' : ''); }
 function cardHtml(r){
-  const a = '<div class="kv"><div class="k">Urgency</div><div>' + hl(r.urgency, URG_HL[r.urgency]) + '</div>' +
+  const a = '<div class="notes-b' + (r.notes ? '' : ' none') + '"><div class="notes-h">Notes for Barrett</div><div class="notes-t">' + (r.notes ? esc(r.notes) : 'No notes.') + '</div></div><div class="kv"><div class="k">Urgency</div><div>' + hl(r.urgency, URG_HL[r.urgency]) + '</div>' +
     '<div class="k">Fabric color</div><div>' + hl(r.fabric, FAB_HL[r.fabric]) + '</div><div class="k">Thread color substitutions allowed?</div><div>' + subsHtml(r.subs) + '</div><div class="k">Order thread colors?</div><div><span style="font-weight:600;color:#1f8a3a">' + esc(r.order) + '</span></div>' +
-    '<div class="k">Notes for Barrett</div><div>' + (r.notes ? esc(r.notes) : '<span class="old">No notes.</span>') + '</div><div class="k">Sent by</div><div>' + esc(r.sentBy || 'Noelle') + ' &middot; ' + fmtDT(r.sent) + '</div></div>';
+    '<div class="k">Sent by</div><div>' + esc(r.sentBy || 'Noelle') + ' &middot; ' + fmtDT(r.sent) + '</div></div>';
   const th = '<div>' + esc(r.threads) + '</div><div class="note">From the logo&rsquo;s thread color notes. The color card is in the files too.</div>';
   const fl = '<div style="display:flex;align-items:center;gap:10px;margin:0 0 8px"><button class="btn small" data-dlall="' + r.id + '">&#11015; Download all (' + r.files.filter(f => f.att !== false).length + ')</button><span class="note" style="margin:0">One zip: ' + esc(zipName(r)) + '</span></div><div class="files">' + r.files.filter(f => f.att !== false).map(f => '<div class="frow">' + (f.dst ? '&#11088;' : '&#128196;') + ' <span' + (f.dst && !f.use && r.files.filter(z => z.dst && z.att !== false).length > 1 ? ' class="old"' : '') + '>' + esc(f.n) + '</span>' + (f.use && r.files.filter(z => z.dst && z.att !== false).length > 1 ? '<span class="sew-this">Sew this one</span>' : '') + '<button class="btn light small dl1" data-dl1="' + esc(f.n) + '" title="Download this file">&#11015; Download</button></div>').join('') + '</div>';
   const up = r.stage === 'need' ? '<div>No sew-out photo yet.</div><div class="btns"><label class="btn">&#8679; Upload sew-out photo<input type="file" accept="image/*" data-up="' + r.id + '" style="display:none"></label></div><div class="note">Demo: the photo stays in this page only. In the real portal it goes to Noelle for review.</div>'
